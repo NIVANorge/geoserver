@@ -35,7 +35,7 @@ A HTTP request (REST or OGC) will instead get an immediate 401 with a message li
 
 HTTP/1.1 401 User foo, 5896 concurrent login attempt(s) denied during the quiet period
 
-A blessed set of IPs that can dodge the mechanism allows legit administrators to take control of the server even during an attack. The system only trusts the actual requestor IP, ignoring "X-Forwarded-For" headers, as they can be easily spoofed (this in turn requires the admin to access the system from a local network, without proxies in the middle, for the blessed IP to be recognized).
+A blessed set of IPs that can dodge the mechanism allows legit administrators to take control of the server even during an attack. The system checks the client IP, which is read from the "X-Forwarded-For" header only for requests coming from a trusted reverse proxy (see `GEOSERVER_TRUSTED_PROXIES` in [Application properties](../../configuration/properties/index.md)).
 
 The maximum number of threads blocked configuration allows to setup the system so that an attacker can misuse the system to simply block all service threads, by issuing requests with random usernames (the system cannot determine if a username is valid or not, none of the authentication mechanisms provides this information for security reasons).
 
@@ -74,6 +74,10 @@ This filter allows gathering user credentials (username and password) from reque
 | Password Header | Name of the Request Header containing the password |
 | Regular Expression for Password | Regular Expression used to extract the password from the related Header. Must define a group that will match the password. |
 | Parse Arguments as Uri Components | If checked username and password are URI decoded before being used as credentials |
+
+### Remember me
+
+The **rememberme** filter keeps a user logged in through a browser cookie. In a cluster, set the `GEOSERVER_REMEMBERME_KEY` environment variable to the same value on every node, so a cookie issued by one node is accepted by the others. Choose a long value that mixes upper and lower case letters, digits and punctuation.
 
 ## Authentication providers
 

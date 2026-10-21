@@ -94,56 +94,56 @@
     <spring.security.oauth2.version>2.5.2.RELEASE</spring.security.oauth2.version>
     <spring.ldap.version>4.1.1</spring.ldap.version>
     <spring-integration.version>7.1.1</spring-integration.version>
-    <wicket.version>10.10.0</wicket.version>
+    <wicket.version>10.11.0</wicket.version>
     <!-- WicketStuff provides additional components and extensions for the Wicket framework,
     such as select2 integration, which is used in GeoServer's admin interface.
     This version should match the Wicket version, but may differ in patch versions. -->
-    <wicketstuff.version>10.10.0</wicketstuff.version>
+    <wicketstuff.version>10.11.0</wicketstuff.version>
     <!-- ================================ -->
     <!-- Dependency version management    -->
     <!-- ================================ -->
-    <ant.version>1.10.17</ant.version>
+    <ant.version>1.10.18</ant.version>
     <apacheds.version>2.0.0.AM27</apacheds.version>
     <compress-lzf.version>1.0.3</compress-lzf.version>
     <eclipse.emf.version>2.15.0</eclipse.emf.version>
     <errorProne.version>2.31.0</errorProne.version>
-    <gf.version>3.8.2</gf.version>
-    <hazelcast.version>5.3.8</hazelcast.version>
+    <gf.version>3.9-SNAPSHOT</gf.version>
+    <hazelcast.version>5.7.0</hazelcast.version>
     <cors.version>3.1</cors.version>
     <!-- BouncyCastle coordinates. Kept as properties because the regular and the
          FIPS-validated product lines share the org.bouncycastle package space and so
          cannot coexist on the classpath: the fips profile swaps the whole set. -->
     <bc.prov.artifactId>bcprov-lts8on</bc.prov.artifactId>
-    <bc.prov.version>2.73.12.1</bc.prov.version>
+    <bc.prov.version>2.73.13</bc.prov.version>
     <bc.pkix.artifactId>bcpkix-lts8on</bc.pkix.artifactId>
-    <bc.pkix.version>2.73.12</bc.pkix.version>
+    <bc.pkix.version>2.73.13</bc.pkix.version>
     <!-- Versions of the FIPS-validated BouncyCastle jars. Declared here, not in the fips
          profile, because the community fips modules need them in every build. -->
     <bc.fips.prov.version>2.1.2</bc.fips.prov.version>
     <bc.fips.pkix.version>2.1.10</bc.fips.pkix.version>
-    <hibernate-version>7.4.6.Final</hibernate-version>
+    <hibernate-version>7.4.13.Final</hibernate-version>
     <httpcore.version>4.4.16</httpcore.version>
     <httpclient.version>5.4.4</httpclient.version>
     <jacoco.version>0.8.14</jacoco.version>
     <jasypt.version>1.9.3</jasypt.version>
     <javac.version>9+181-r4173-1</javac.version>
     <javaapiforkml.version>3.0.11</javaapiforkml.version>
-    <jetty.version>12.1.12</jetty.version>
+    <jetty.version>12.1.14</jetty.version>
     <jmh.version>1.37</jmh.version>
     <joda-time.version>2.8.1</joda-time.version>
     <marlin.version>0.9.4.8</marlin.version>
-    <mf.version>2.5-SNAPSHOT</mf.version>
+    <mf.version>2.5.2</mf.version>
     <mockito.version>5.23.0</mockito.version>
     <!-- nimbus-jose-jwt is a transitive of spring-security-oauth2-jose; managed here so direct
          consumers (sec-oidc) inherit the same version Spring Security expects (do not pin it lower). -->
-    <nimbus-jose-jwt.version>10.9.1</nimbus-jose-jwt.version>
+    <nimbus-jose-jwt.version>10.10</nimbus-jose-jwt.version>
     <opengeo-geodb.version>0.9</opengeo-geodb.version>
     <pmd.version>7.23.0</pmd.version>
     <poi.version>5.5.1</poi.version>
     <postgis.jdbc.version>1.3.3</postgis.jdbc.version>
     <servlet-api.version>6.1.0</servlet-api.version>
     <xalan.version>2.7.3</xalan.version>
-    <protobuf.version>4.36.0</protobuf.version>
+    <protobuf.version>4.36.2</protobuf.version>
 
     <!-- ================================ -->
     <!-- Maven plugin configuration      -->
@@ -203,6 +203,15 @@
       <dependency>
         <groupId>jakarta.xml.bind</groupId>
         <artifactId>jakarta.xml.bind-api</artifactId>
+        <version>4.0.5</version>
+        <scope>compile</scope>
+      </dependency>
+      <!-- GeoTools' gt-platform-dependencies BOM (imported below) still pins jaxb-runtime to the older
+           4.0.4, matching its own older jakarta.xml.bind-api pin - override it here too, to stay paired
+           with the jakarta.xml.bind-api bump above rather than mixing a 4.0.5 API with a 4.0.4 runtime. -->
+      <dependency>
+        <groupId>org.glassfish.jaxb</groupId>
+        <artifactId>jaxb-runtime</artifactId>
         <version>4.0.5</version>
         <scope>compile</scope>
       </dependency>
@@ -554,11 +563,6 @@
         <version>2.14.0</version>
       </dependency>
       <dependency>
-        <groupId>com.googlecode.genericdao</groupId>
-        <artifactId>search-jpa-hibernate</artifactId>
-        <version>${hibernate-generic-dao-version}</version>
-      </dependency>
-      <dependency>
         <groupId>net.sf.opencsv</groupId>
         <artifactId>opencsv</artifactId>
         <version>2.3</version>
@@ -570,20 +574,19 @@
         <scope>test</scope>
       </dependency>
       <dependency>
-        <groupId>org.hibernate</groupId>
+        <groupId>org.hibernate.orm</groupId>
         <artifactId>hibernate-core</artifactId>
         <version>${hibernate-version}</version>
       </dependency>
       <dependency>
-        <groupId>org.hibernatespatial</groupId>
-        <artifactId>hibernate-spatial</artifactId>
-        <version>${hibernate-spatial-version}</version>
-        <!-- fork: https://github.com/geosolutions-it/hibernate-spatial -->
+        <groupId>org.hibernate.orm</groupId>
+        <artifactId>hibernate-jcache</artifactId>
+        <version>${hibernate-version}</version>
       </dependency>
       <dependency>
-        <groupId>org.hibernatespatial</groupId>
-        <artifactId>hibernate-spatial-h2-geodb</artifactId>
-        <version>${hibernate-spatial-version}</version>
+        <groupId>org.hibernate.orm</groupId>
+        <artifactId>hibernate-spatial</artifactId>
+        <version>${hibernate-version}</version>
       </dependency>
       <dependency>
         <groupId>xmlunit</groupId>
@@ -644,7 +647,7 @@
       <dependency>
         <groupId>commons-codec</groupId>
         <artifactId>commons-codec</artifactId>
-        <version>1.22.1</version>
+        <version>1.23.0</version>
       </dependency>
       <dependency>
         <groupId>org.apache.httpcomponents.client5</groupId>
@@ -790,7 +793,7 @@
       <dependency>
         <groupId>com.github.librepdf</groupId>
         <artifactId>openpdf</artifactId>
-        <version>1.3.26</version>
+        <version>2.0.5</version>
       </dependency>
       <dependency>
         <groupId>commons-el</groupId>
@@ -807,7 +810,7 @@
       <dependency>
         <groupId>org.freemarker</groupId>
         <artifactId>freemarker</artifactId>
-        <version>2.3.34</version>
+        <version>2.3.35</version>
       </dependency>
       <dependency>
         <groupId>org.kordamp.json</groupId>
@@ -831,7 +834,7 @@
       <dependency>
         <groupId>com.fasterxml.woodstox</groupId>
         <artifactId>woodstox-core</artifactId>
-        <version>7.2.2</version>
+        <version>7.3.0</version>
       </dependency>
       <!-- jakarta mail and activation interfaces -->
       <dependency>
@@ -861,7 +864,7 @@
       <dependency>
         <groupId>org.restlet</groupId>
         <artifactId>org.restlet</artifactId>
-        <version>2.6.0</version>
+        <version>2.7.0</version>
         <scope>provided</scope>
       </dependency>
       <dependency>
@@ -872,12 +875,12 @@
       <dependency>
         <groupId>org.restlet</groupId>
         <artifactId>org.restlet.ext.freemarker</artifactId>
-        <version>2.6.0</version>
+        <version>2.7.0</version>
       </dependency>
       <dependency>
         <groupId>org.restlet</groupId>
         <artifactId>org.restlet.ext.spring</artifactId>
-        <version>2.6.0</version>
+        <version>2.7.0</version>
       </dependency>
       <dependency>
         <groupId>org.restlet</groupId>
@@ -933,7 +936,7 @@
         <groupId>org.apache.commons</groupId>
         <artifactId>commons-compress</artifactId>
         <!-- version override for version included in Apache POI 5.2.5 (which is 1.25.0) -->
-        <version>1.26.1</version>
+        <version>1.28.0</version>
       </dependency>
       <dependency>
         <groupId>org.jfree</groupId>
@@ -971,8 +974,8 @@
             <groupId>commons-logging</groupId>
           </exclusion>
         </exclusions>
-        <!-- Needed to solve NamespaceHandler class org.apache.xbean.spring.context.v2.XBeanNamespaceHandler 
-             for namespace [http://activemq.apache.org/schema/core] not found ClassNotFoundException: 
+        <!-- Needed to solve NamespaceHandler class org.apache.xbean.spring.context.v2.XBeanNamespaceHandler
+             for namespace [http://activemq.apache.org/schema/core] not found ClassNotFoundException:
              org.apache.xbean.spring.context.v2.XBeanNamespaceHandler
         -->
       </dependency>
@@ -1002,7 +1005,7 @@
       <dependency>
         <groupId>org.jsoup</groupId>
         <artifactId>jsoup</artifactId>
-        <version>1.23.1</version>
+        <version>1.23.2</version>
       </dependency>
       <dependency>
         <groupId>com.github.svenmeier.wicket-dnd</groupId>
@@ -1466,7 +1469,7 @@
           <!-- Adding opens for build to work.
                Needed for mock frameworks: java.base/java.lang
                Additional needs for XStream:  java.base/java.util, java.base/java.lang.reflect, java.base/java.text, java.desktop/java.awt.font
-               Additional needs for JAI: java.desktop/sun.awt.image 
+               Additional needs for JAI: java.desktop/sun.awt.image
                Additional needs for LDAP tests:  java.naming/com.sun.jndi.ldap
             -->
           <argLine>@{argLine} -XX:+IgnoreUnrecognizedVMOptions -Dfile.encoding=UTF-8 --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.text=ALL-UNNAMED --add-opens=java.desktop/java.awt.font=ALL-UNNAMED  --add-opens=java.desktop/sun.awt.image=ALL-UNNAMED --add-opens=java.naming/com.sun.jndi.ldap=ALL-UNNAMED ${fips.argLine}</argLine>

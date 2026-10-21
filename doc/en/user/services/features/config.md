@@ -4,44 +4,81 @@ The service operates as an additional protocol for sharing vector data alongside
 
 ## Service configuration
 
-The service is configured using:
+The service is configured using the **Vector Services** page:
 
-- The existing [Web Feature Service (WFS)](../wfs/index.md) settings to define title, abstract, and output formats.
+ -  Shared [Service metadata](../../configuration/service-metadata/index.md) to define title, abstract, and keywords.
 
-  This is why the service page is titled `GeoServer Web Feature Service` by default.
+    !!! note
 
-- Contact information defined in [Contact Information](../../configuration/contact.md).
+        The service title is shared with WFS, so when upgrading from GeoServer 2.28 configuration it will read
+        `GeoServer Web Feature Service` until you change it.
 
-- Extra links can be added on a per-service or per-collection basis as indicated in [OGC API Service Configuration](../../configuration/ogc-api-services/index.md).
+ -  Configuration shared by [Web Feature Service (WFS)](../wfs/index.md) for output formats.
 
-## Feature Service conformances
+ -  Contact information defined in [Contact Information](../../configuration/contact.md).
 
-The OGC API Feature Service is modular, allowing you to enable/disable the functionality you wish to include.
+ -  Extra links can be added on a per-service or per-collection basis as indicated in [OGC API Service Configuration](../../configuration/ogc-api-services/index.md).
 
-- By default stable Standards and Community Standards are enabled. If WFS is strict, only official Standards are enabled and community standards are disabled.
+## Feature Service Conformances
 
-- The OpenAPI service description is mandatory and may not be disabled.
+The OGC API Feature Service is modular, with supported functionality listed in a `conformance` document.
 
-- The HTML and GeoJSON output formats are built-in and may not be disabled.
+Use the provided [Conformance tables](../../configuration/ogc-api-services/index.md#conformance) to manage each group of standards:
 
-  ![](img/feature-service-configuration.png)
+ -  OGC API Feature conformances.
 
-  *Feature Service Configuration*
+    Disabling a class removes it from the `conformance` document. What else changes depends on the kind of class:
+    some manage the contents of the API document, while others add resources or request parameters to the service.
 
-- CQL2 Filter conformances.
+    **Standard**:
 
-  Both the Text and JSON formats for CQL2 are available and may be enabled or disabled.
+    -  `crsByReference`: when disabled, the `filter-crs` parameter is removed from the API document, and a `crs`
+       parameter is ignored, returning features in `EPSG:4326`.
 
-  The remaining conformances reflect the built-in CQL2 implementation and may not be edited. The conformances marked enabled have been implemented, and the disabled conformances have not yet been implemented.
+    -  `gml321`: when disabled, GML 3.2.1 output is no longer advertised in the API document.
 
-  ![](img/cql2-configuration.png)
+    -  `queryables`: when disabled, the queryables resource is removed from the API document.
 
-  *CQL2 Filter configuration*
+    -  `featuresFilter` and `filter`: require a filter language, see below.
 
-- Control of ECQL Filter conformances
+    **Draft standard**, disabled by default:
 
-  ![](img/ecql-configuration.png)
+    -  `ids`, `sortBy` and `propertySelection`: when enabled, the `ids`, `sortby`, `properties` and
+       `exclude-properties` parameters are added to the API document and used when handling a request. When disabled,
+       they are not included in the API document, and are ignored if used.
 
-  *ECQL Filter configuration*
+    -  `search`: when enabled, the `/search` resource is listed in the API document. When disabled, it is not listed
+       and answers with a `404` status.
 
-For more information see [Status](status.md).
+    ![](img/feature-service-configuration.png)  
+    *Feature Service Configuration*
+
+ -  CQL2 Filter conformances.
+
+    Both the Text and JSON formats for CQL2 are available and may be enabled or disabled.
+
+    The CQL2 capabilities implemented by GeoServer (basic, advanced comparison, arithmetic, property-property, and
+    spatial operators) are built-in, and included in the `conformance` document when CQL2 Text or CQL2 JSON is
+    enabled.
+
+    CQL2 Functions provides the `/functions` resource, listing the functions available for use in a filter.
+
+    ![](img/cql2-configuration.png)  
+    *CQL2 Filter configuration*
+
+ -  Control of ECQL Filter conformances
+
+    ![](img/ecql-configuration.png)  
+    *ECQL Filter configuration*
+
+ -  The enabled filter languages are listed in the `filter-lang` parameter of the API document, and the first one is
+    its default. A request using any other language gets a `400` status.
+  
+    With every language disabled the filter parameters are not available at all: the filter conformance classes are no longer included in the `conformance` document, the parameters are removed from the API document, and a `filter` sent anyway is ignored.
+  
+    In the tables this shows as **Filter** and **Features Filter** in light gray when every filter language is disabled. **Features Filter** also needs **Filter**.
+
+    ![](img/features-filter-dependency.png)  
+    *Filter and Features Filter require a filter language to be enabled*
+
+For more information see [Status](status.md) and [Conformance table](../../configuration/ogc-api-services/index.md#conformance).
