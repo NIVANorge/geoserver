@@ -279,6 +279,17 @@
         </cookie-config>
         <tracking-mode>COOKIE</tracking-mode>
     </session-config>
+    
+    <!-- extra prevention against JSP - setting auth-constraint with no roles allowed -->
+    <security-constraint>
+      <display-name>Deny JSP access</display-name>
+      <web-resource-collection>
+          <web-resource-name>JSP files</web-resource-name>
+          <url-pattern>*.jsp</url-pattern>
+          <url-pattern>*.jspx</url-pattern>
+      </web-resource-collection>
+      <auth-constraint/>
+  </security-constraint>
 
     <mime-mapping>
         <extension>xsl</extension>
