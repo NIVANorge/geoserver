@@ -6,7 +6,8 @@
   <parent>
     <groupId>org.geoserver.community</groupId>
     <artifactId>gs-oseo</artifactId>
-    <version>3.0.7-NIVA</version>
+    <version>${revision}</version>
+
   </parent>
 
   <groupId>org.geoserver.community</groupId>

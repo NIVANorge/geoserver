@@ -21,6 +21,9 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.opengis.wps10.ExecuteResponseType;
 import org.geoserver.config.GeoServer;
+import org.geoserver.jai.GeoServerTileCache;
+import org.geoserver.ows.Dispatcher;
+import org.geoserver.ows.Request;
 import org.geoserver.ows.XmlObjectEncodingResponse;
 import org.geoserver.platform.GeoServerExtensions;
 import org.geoserver.platform.resource.Resource;
@@ -94,6 +97,8 @@ public class WPSExecutionManager implements ApplicationContextAware, Application
      */
     private ProcessStatusTracker statusTracker;
 
+    private final GeoServerTileCache tileCache;
+
     /** The currently running processes */
     private Map<String, ProcessListenerNotifier> localProcesses = new ConcurrentHashMap<>();
 
@@ -107,10 +112,14 @@ public class WPSExecutionManager implements ApplicationContextAware, Application
     private GeoServer geoServer;
 
     public WPSExecutionManager(
-            GeoServer geoServer, WPSResourceManager resourceManager, ProcessStatusTracker statusTracker) {
+            GeoServer geoServer,
+            WPSResourceManager resourceManager,
+            ProcessStatusTracker statusTracker,
+            GeoServerTileCache tileCache) {
         this.resourceManager = resourceManager;
         this.statusTracker = statusTracker;
         this.geoServer = geoServer;
+        this.tileCache = tileCache;
     }
 
     WPSResourceManager getResourceManager() {
@@ -295,8 +304,13 @@ public class WPSExecutionManager implements ApplicationContextAware, Application
             if (heartbeatTimer != null) {
                 heartbeatTimer.cancel();
             }
-            heartbeatTimer = new Timer();
-            heartbeatTimer.schedule(new HeartbeatTask(), heartbeatDelay);
+            // a zero resource expiration timeout gives a zero delay, which a periodic Timer rejects
+            if (heartbeatDelay > 0) {
+                heartbeatTimer = new Timer("wps-heartbeat", true);
+                // Beat at once: when the heartbeat was off, a running execution can have a last update older than
+                // the expiration timeout, and the cleaner would remove its status before a delayed first beat.
+                heartbeatTimer.schedule(new HeartbeatTask(), 0, heartbeatDelay);
+            }
         }
     }
 
@@ -315,6 +329,9 @@ public class WPSExecutionManager implements ApplicationContextAware, Application
             }
         } else if (event instanceof ContextClosedEvent) {
             executors.shutdownNow();
+            if (heartbeatTimer != null) {
+                heartbeatTimer.cancel();
+            }
         }
     }
 
@@ -392,22 +409,35 @@ public class WPSExecutionManager implements ApplicationContextAware, Application
 
         @Override
         public ExecuteResponseType call() {
-            if (transfer != null) {
+            // every local execution, synchronous or not, gets the heartbeat that keeps its status from expiring
+            localProcesses.put(status.getExecutionId(), notifier);
+            try {
+                if (transfer == null) {
+                    return execute();
+                }
                 try {
                     transfer.apply();
-                    localProcesses.put(status.getExecutionId(), notifier);
                     return execute();
                 } finally {
-                    localProcesses.remove(status.getExecutionId());
                     try {
+                        releaseTiles();
                         transfer.cleanup();
                     } finally {
                         resourceManager.finished(status.getExecutionId());
                     }
                 }
-            } else {
-                return execute();
+            } finally {
+                localProcesses.remove(status.getExecutionId());
             }
+        }
+
+        /**
+         * Removes the tiles rendered for the request of this execution. The Execute request finished before the
+         * asynchronous execution did, so its own cleanup missed them.
+         */
+        private void releaseTiles() {
+            Request request = Dispatcher.REQUEST.get();
+            if (request != null) tileCache.finished(request);
         }
 
         private ExecuteResponseType execute() {
@@ -564,7 +594,12 @@ public class WPSExecutionManager implements ApplicationContextAware, Application
         @Override
         public void run() {
             for (String executionId : localProcesses.keySet()) {
-                statusTracker.touch(executionId);
+                // catch the exception so that the Timer thread does not get killed, or the heartbeats will stop running
+                try {
+                    statusTracker.touch(executionId);
+                } catch (Exception e) {
+                    LOGGER.log(Level.WARNING, "Failed to update the heartbeat of execution " + executionId, e);
+                }
             }
         }
     }

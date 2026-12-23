@@ -19,7 +19,7 @@ The WPS JDBC extension is a WPS status storage for asynchronous requests. Main a
     From the list of **OGC Services** extensions download **WPS Clustering (JDBC)**.
 
     - {{ release }} example: [wps-jdbc](https://sourceforge.net/projects/geoserver/files/GeoServer/{{ release }}/extensions/geoserver-{{ release }}-wps-jdbc-plugin.zip)
-    - {{ snapshot }} example: [wps-jdbc](https://build.geoserver.org/geoserver/main/ext-latest/geoserver-{{ snapshot }}-wps-jdbc-plugin.zip)
+    - {{ snapshot }} example: [wps-jdbc]({{ nightly_extension }}wps-jdbc-plugin.zip)
 
     Verify that the version number in the filename corresponds to the version of GeoServer you are running (for example {{ release }} above).
 
@@ -45,6 +45,17 @@ The WPS JDBC extension is a WPS status storage for asynchronous requests. Main a
     ```
 
 3.  Restart GeoServer
+
+## Indexes on the status table
+
+When GeoServer creates the `status` table on first start, it also indexes the `processId` and `lastUpdated` columns. Status lookups use the first index, and the cleanup of expired statuses uses the second.
+
+A `status` table from an older GeoServer release lacks these indexes. Adding them by hand takes two statements, for example on PostgreSQL:
+
+``` sql
+CREATE INDEX "status_processId_idx" ON status ("processId");
+CREATE INDEX "status_lastUpdated_idx" ON status ("lastUpdated");
+```
 
 ## Share the WPS Execution Directory among the cluster nodes
 

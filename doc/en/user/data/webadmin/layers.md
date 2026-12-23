@@ -124,6 +124,12 @@ The bounding box determines the extent of the data within a layer.
 
 *Bounding Boxes of a layer*
 
+!!! note
+
+    Layers with the generic CRS **EPSG:404000** (a wildcard "CRS not found" placeholder) have no defined spatial extent. This CRS is used for floor plans, engineering grids, and other non-geographic data, as well as for data with an unidentified coordinate system. When **Compute from SRS bounds** is used for such layers, a warning is displayed because no meaningful bounds can be derived from the CRS definition. Use **Compute from data** instead to calculate bounds from the actual data extent.
+
+    ![](img/data_layers_404.png)
+
 ### Coverage Parameters (Raster)
 
 Optional coverage parameters are possible for certain types of raster data. For example, WorldImage formats request a valid range of grid coordinates in two dimensions known as a **ReadGridGeometry2D.** For ImageMosaic, you can use **InputImageThresholdValue**, **InputTransparentColor**, and **OutputTransparentColor** to control the rendering of the mosaic in terms of thresholding and transparency.
@@ -281,29 +287,40 @@ For greater control the **Service Settings** allows specific services to be disa
     
       This property accepts a comma separated list of services that should be disabled by default, in case the resource in question has no explicit configuration.
 
-### WMS Settings
+### Cartography Settings
 
-Sets the WMS specific publishing parameters.
+Sets the styles and rendering parameters used when drawing the layer.
 
-![](img/wms_settings.png)
+![](img/cartography_settings.png)
 
-*WMS Settings*
+*Cartography Settings*
 
-- **Queryable**---Controls whether the layer is queryable via WMS `GetFeatureInfo` requests.
-- **Default style**---Style that will be used when the client does not specify a named style in GetMap requests.
-- **Additional styles**---Other styles that can be associated with this layer. Some clients (and the GeoServer Browse Layers page) will present those as styling alternatives for that layer to the user.
-- **Default rendering buffer**---Default value of the `buffer` GetMap/GetFeatureInfo vendor parameter. See the [WMS vendor parameters](../../services/wms/vendor.md) for more details.
-- **Default WMS path**---Location of the layer in the WMS capabilities layer tree. Useful for building non-opaque layer groups
+- **Default Style**---Style that will be used when the client does not specify a named style in GetMap requests.
+- **Legend Graphic**---Preview of the generated legend graphic for the default style.
+- **Additional Styles**---Other styles that can be associated with this layer. Some clients (and the built-in OpenLayersPreview) will present those as styling alternatives for that layer to the user.
+- **Opaque**---Advertises the layer as opaque in the WMS capabilities document.
+- **Default Rendering Buffer**---Default value of the `buffer` GetMap/GetFeatureInfo vendor parameter. See the [WMS vendor parameters](../../services/wms/vendor.md) for more details.
 - **Default Interpolation Method**---Allows to specify a default resampling (interpolation) method for this layer. The available options are *Nearest neighbor*, *Bilinear*, *Bicubic*, or *Use service default*, which means that no layer specific configuration will be created (the default interpolation method selected in the WMS service configuration page will be used, see [Raster Rendering Options](../../services/wms/webadmin.md#services_webadmin_wms_raster_options) for details). Can be overridden by the [interpolations vendor parameter](../../services/wms/vendor.md#wms_vendor_parameter_interpolations). 
 
     !!! note
        The default WMS interpolation configured at the layer level is also honored when the layer is served through GeoWebCache in [full WMS mode](../../geowebcache/using.md#geowebcache_endpoint_url). In this case, the interpolation setting is propagated to the tile recomposition process and influences the resampling performed when tiles are merged and scaled to produce the final image.
 
+### WMS Layer Settings
+
+Sets the WMS specific publishing parameters.
+
+![](img/wms_layer_settings.png)
+
+*WMS Layer Settings*
+
+- **Queryable**---Controls whether the layer is queryable via WMS `GetFeatureInfo` requests.
+- **Default WMS Path**---Location of the layer in the WMS capabilities layer tree. Useful for building non-opaque layer groups.
+
 ### WMS Attribution
 
 Sets publishing information about data providers.
 
-![](img/data_layers_WMS.png)
+![](img/wms_attribution.png)
 
 *WMS Attribution*
 

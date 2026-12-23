@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <artifactId>gs-docs</artifactId>
   <groupId>org.geoserver.en</groupId>
-  <version>3.0.0-SNAPSHOT</version>
+  <version>3.0.4-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>GeoServer English Documentation</name>
   <description>GeoServer English documentation</description>
@@ -616,6 +616,18 @@
             <configuration>
               <inputSpec>${project.basedir}/api/1.0.0/urlchecks.yaml</inputSpec>
               <output>${project.build.directory}/api/urlchecks</output>
+              <language/>
+            </configuration>
+          </execution>
+          <execution>
+            <id>updateschecker</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <inputSpec>${project.basedir}/api/1.0.0/updateschecker.yaml</inputSpec>
+              <output>${project.build.directory}/api/updateschecker</output>
               <language/>
             </configuration>
           </execution>

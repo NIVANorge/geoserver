@@ -5,10 +5,12 @@
 package org.geoserver.wps.jdbc;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.Properties;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.opengis.ows11.CodeType;
 import net.opengis.ows11.Ows11Factory;
 import net.opengis.wps10.ComplexDataType;
@@ -21,12 +23,10 @@ import org.geoserver.wps.AbstractProcessStoreTest;
 import org.geoserver.wps.ProcessStatusStore;
 import org.geoserver.wps.executor.ExecutionStatus;
 import org.geotools.api.data.DataStore;
-import org.geotools.api.data.DataStoreFinder;
 import org.geotools.api.filter.Filter;
-import org.geotools.data.DataUtilities;
 import org.geotools.feature.NameImpl;
+import org.geotools.jdbc.JDBCDataStore;
 import org.junit.After;
-import org.junit.Assume;
 import org.junit.Test;
 
 /**
@@ -40,15 +40,8 @@ public abstract class AbstractJDBCStatusStoreTest extends AbstractProcessStoreTe
 
     JDBCStatusStore statusStore;
 
-    String fixtureId;
-
-    abstract String getFixtureId();
-
-    protected Properties getFixture() {
-        Properties properties = GSFixtureUtilitiesDelegate.loadFixture(getFixtureId());
-        Assume.assumeNotNull(properties);
-        return properties;
-    }
+    /** Creates the data store that holds the status table */
+    protected abstract DataStore createDataStore() throws IOException;
 
     @After
     public void cleanup() {
@@ -59,7 +52,8 @@ public abstract class AbstractJDBCStatusStoreTest extends AbstractProcessStoreTe
 
     @Override
     protected ProcessStatusStore buildStore() throws IOException {
-        setupDataStore();
+        datastore = createDataStore();
+        assertNotNull("No data store matches the connection parameters", datastore);
         if (Arrays.asList(datastore.getTypeNames()).contains(getStatusTable())) {
             datastore.removeSchema(getStatusTable());
         }
@@ -71,24 +65,24 @@ public abstract class AbstractJDBCStatusStoreTest extends AbstractProcessStoreTe
         return JDBCStatusStore.STATUS;
     }
 
-    protected void setupDataStore() {
-        Properties props = getFixture();
-
-        try {
-            datastore = DataStoreFinder.getDataStore(DataUtilities.toConnectionParameters(props));
-        } catch (IOException e) {
-        }
-
-        if (datastore == null) {
-            throw new RuntimeException("failed to create dataStore with \n " + props);
-        }
-    }
-
     @After
     public void shutdown() {
         // clean up the DB
         if (statusStore != null) statusStore.remove(Filter.INCLUDE);
         if (datastore != null) datastore.dispose();
+    }
+
+    @Test
+    public void testIndexes() throws IOException {
+        String table = statusStore.actualStatusName;
+        Set<String> indexed = ((JDBCDataStore) datastore)
+                .getIndexes(table).stream()
+                        // skips the primary key index, which some databases list too
+                        .filter(index -> !index.isUnique())
+                        .flatMap(index -> index.getAttributes().stream())
+                        .map(String::toLowerCase)
+                        .collect(Collectors.toSet());
+        assertEquals(Set.of("processid", "lastupdated"), indexed);
     }
 
     @Test

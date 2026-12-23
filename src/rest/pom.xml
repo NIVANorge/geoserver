@@ -4,7 +4,8 @@
   <parent>
     <groupId>org.geoserver</groupId>
     <artifactId>geoserver</artifactId>
-    <version>3.0.7-NIVA</version>
+    <version>${revision}</version>
+
   </parent>
 
   <artifactId>gs-rest</artifactId>

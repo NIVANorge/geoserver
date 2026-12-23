@@ -10,9 +10,9 @@
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
-    <groupId>org.geoserver.community.security</groupId>
-    <artifactId>gs-sec-oidc</artifactId>
-    <version>3.0.7-NIVA</version>
+    <groupId>org.geoserver.extension</groupId>
+    <artifactId>gs-security</artifactId>
+    <version>${revision}</version>
   </parent>
 
   <artifactId>gs-sec-oidc-assembly</artifactId>

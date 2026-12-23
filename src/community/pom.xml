@@ -9,7 +9,7 @@
   <parent>
     <groupId>org.geoserver</groupId>
     <artifactId>geoserver</artifactId>
-    <version>3.0.7-NIVA</version>
+    <version>${revision}</version>
   </parent>
 
   <groupId>org.geoserver</groupId>
@@ -128,6 +128,7 @@
         <module>gdal</module>
         <module>gwc-azure-blob</module>
         <module>gwc-gcs-blob</module>
+        <module>gwc-hazelcast</module>
         <module>backup-restore</module>
         <module>ncwms</module>
         <module>jwt-headers</module>
@@ -169,6 +170,8 @@
         <module>wps-openai</module>
         <module>png-wind</module>
         <module>fips</module>
+        <module>updates-checker</module>
+        <module>pgstac</module>
       </modules>
     </profile>
     <profile>
@@ -312,6 +315,12 @@
       </modules>
     </profile>
     <profile>
+      <id>gwc-hazelcast</id>
+      <modules>
+        <module>gwc-hazelcast</module>
+      </modules>
+    </profile>
+    <profile>
       <id>backup-restore</id>
       <modules>
         <module>backup-restore</module>
@@ -334,6 +343,12 @@
       <id>oseo</id>
       <modules>
         <module>oseo</module>
+      </modules>
+    </profile>
+    <profile>
+      <id>pgstac</id>
+      <modules>
+        <module>pgstac</module>
       </modules>
     </profile>
     <profile>
@@ -551,6 +566,12 @@
       <id>png-wind</id>
       <modules>
         <module>png-wind</module>
+      </modules>
+    </profile>
+    <profile>
+      <id>updates-checker</id>
+      <modules>
+        <module>updates-checker</module>
       </modules>
     </profile>
     <profile>

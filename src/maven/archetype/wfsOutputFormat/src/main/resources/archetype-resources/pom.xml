@@ -12,6 +12,7 @@
    <groupId>org.geoserver</groupId>
    <artifactId>wfs</artifactId>
    <version>3.0.7-NIVA</version>
+
   </dependency>
   <dependency>
    <groupId>junit</groupId>
@@ -23,6 +24,7 @@
    <groupId>org.geoserver</groupId>
    <artifactId>wfs</artifactId>
    <version>3.0.7-NIVA</version>
+
    <classifier>tests</classifier>
    <scope>test</scope>
   </dependency>
@@ -30,6 +32,7 @@
    <groupId>org.geoserver</groupId>
    <artifactId>main</artifactId>
    <version>3.0.7-NIVA</version>
+
    <classifier>tests</classifier>
    <scope>test</scope>
   </dependency>

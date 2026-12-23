@@ -44,6 +44,14 @@ The Redirect Base URI determines the public-facing URL that your IDP will redire
 2.  **Proxy Base URL from GeoServer's Global Settings** --- the value configured in **Server > Global Settings** (stored in `global.xml`).
 3.  **Current HTTP request context** --- derived from the incoming request when no proxy base URL is configured.
 
+The Proxy Base URL is read the same way as for the OGC services:
+
+- [Environment parametrization](../../datadirectory/configtemplate.md) applies to it. With `-DALLOW_ENV_PARAMETRIZATION=true` a value such as `${PUBLIC_URL}/geoserver` is resolved from the environment.
+- With [Use headers for Proxy URL](../../configuration/globalsettings.md#config_globalsettings_proxy_headers) enabled, a template such as `${X-Forwarded-Proto}://${X-Forwarded-Host}/geoserver` is filled in from the headers of each request. A request without those headers, or whose headers do not make a valid `http` or `https` URL, uses its own URL.
+
+!!! warning
+    With **Use headers for Proxy URL** the public URL of GeoServer is taken from the headers of each request, and the redirect URIs sent to the identity provider follow it. Enable it only when every request reaches GeoServer through a reverse proxy that sets these headers itself, replacing whatever the client sent. The same care applies when no Proxy Base URL is set at all, because the URL of a request comes from its `Host` header: where GeoServer is published under one address, set that address as a fixed Proxy Base URL. In every case register the exact redirect URIs of GeoServer with the identity provider, without wildcards, so that it refuses any other.
+
 !!! note
     The Redirect Base URI is resolved **dynamically**. If the administrator changes the global Proxy Base URL or the `PROXY_BASE_URL` environment variable, the OIDC filter will pick up the change automatically without requiring a re-save of the filter configuration.
     
@@ -80,6 +88,10 @@ GeoServer can run several OAuth2 / OpenID Connect filters at the same time --- f
 
 When two or more OIDC filters are bound to the same chain, the GeoServer user dropdown shows **one login button per filter**. Each button is a deep link to that filter's scoped authorization endpoint (`/web/oauth2/authorization/<filterName>__<provider>`) so that Spring's OAuth2 filter chain routes the click to the matching `ClientRegistration`.
 
+Each filter handles the logins started from its own button, with its own settings.
+
+When several filters of a chain have **Enable Resource Server (Bearer JWT)** checked, a Bearer token is accepted if one of them can validate it. The filters are tried in the order of the chain, and the request gets the roles of the filter that validated the token. If none of them can validate the token, the answer is `401 Unauthorized`.
+
 !!! tip "No restart needed when adding a filter"
     Saving a new OIDC filter through the UI registers the matching login button on the next page render --- no container restart required. The button is removed automatically when the filter is deleted or disabled.
 
@@ -102,6 +114,31 @@ Choose the appropriate behavior for your deployment:
 
 !!! tip
     The After-Logout Redirect URI must be registered with your IDP as a permitted post-logout redirect URI. Check your IDP's client configuration.
+
+### Environment parametrization {: #oidc_env_parametrization }
+
+The text fields of the filter can hold `${...}` placeholders, so that the same configuration can be used in several environments. They are resolved when GeoServer runs with [environment parametrization](../../datadirectory/configtemplate.md) enabled:
+
+    -DALLOW_ENV_PARAMETRIZATION=true
+
+A placeholder takes its value from a Java system property, from an environment variable or from the `geoserver-environment.properties` file. For example, with `AUTH_SERVER_URL` and `AUTH_REALM` set in the environment of a container, the endpoints of a Keycloak realm can be written as:
+
+| Field | Value |
+|-------|-------|
+| Client ID | `${OIDC_CLIENT_ID}` |
+| Client Secret | `${OIDC_CLIENT_SECRET}` |
+| Access Token URI | `${AUTH_SERVER_URL}/realms/${AUTH_REALM}/protocol/openid-connect/token` |
+| User Authorization URI | `${AUTH_SERVER_URL}/realms/${AUTH_REALM}/protocol/openid-connect/auth` |
+
+The filter works with the resolved values. The configuration page, and the `config.xml` file of the filter in the data directory, keep the placeholders.
+
+- When the filter is saved, the checks on its fields apply to the resolved values, for example that an endpoint is a valid `https` URL. The placeholders must have a value in the environment where the filter is saved.
+- A placeholder that has no value is left as it is written, and the filter would use that text. GeoServer logs a warning with the names of the fields concerned when it sets up the filter.
+- A placeholder can carry a default, as in `${OIDC_SCOPES:openid}`, used when nothing gives it a value.
+- A variable that is set, but empty, counts as one with no value: a placeholder cannot empty a field. This keeps an empty variable from lifting a restriction, such as the tenant of a Microsoft filter.
+- The names of the user group service and of the role service chosen for a role source are not resolved.
+- The **Discover** button needs an actual URL. It fills the endpoint fields with the URLs the provider returns, so write the endpoints by hand to keep placeholders in them.
+- The redirect URIs are not written in the filter, they follow the Proxy Base URL: see [Redirect Base URI](#oidc_redirect_base_uri).
 
 ## Built-in administrator accounts {: #oidc_admin_accounts }
 

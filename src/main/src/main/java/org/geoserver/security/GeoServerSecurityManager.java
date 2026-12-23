@@ -625,6 +625,7 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
         // load the role authority and ensure it is properly configured
         String roleServiceName = config.getRoleServiceName();
         GeoServerRoleService roleService = null;
+        Exception roleServiceError = null;
         try {
             roleService = loadRoleService(roleServiceName);
 
@@ -633,6 +634,7 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
             //    roleService = null;
             // }
         } catch (Exception e) {
+            roleServiceError = e;
             LOGGER.log(
                     Level.WARNING,
                     String.format(
@@ -642,11 +644,17 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
         }
 
         if (roleService == null) {
-            // the configured role service is a legacy placeholder (left by an uninstalled plugin) or can no longer be
-            // loaded: record and surface it (home page + logs) BEFORE falling back to the default, so the silent role
-            // change does not go unnoticed. Skip when the configured service already is the default fallback.
+            // the configured role service is a legacy placeholder (left by an uninstalled plugin), can no longer be
+            // loaded, or failed to initialize: record and surface it (home page + logs) BEFORE falling back to the
+            // default, so the silent role change does not go unnoticed. Skip when the configured service already is
+            // the default fallback.
             if (roleServiceName != null && !"default".equals(roleServiceName)) {
                 SecurityConfigDiagnostics.DisabledComponent disabled = classifyRoleService(roleServiceName);
+                if (disabled == null && roleServiceError != null) {
+                    // the configuration reads fine, but the service itself could not be initialized, for example
+                    // because its roles file cannot be parsed
+                    disabled = roleServiceInitFailure(roleServiceName, roleServiceError);
+                }
                 if (disabled != null) {
                     configDiagnostics.addDisabledComponent(disabled);
                 }
@@ -980,6 +988,25 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
                 + " could not be loaded; falling back to the default role service. Role assignments from "
                 + origin
                 + " are lost — users may have different or no roles until you reconfigure it.";
+    }
+
+    /**
+     * Describes a role service whose configuration could be read but which failed to initialize, and was replaced by
+     * the default one. The reason carries the root cause, capped like the other values taken from the data directory.
+     */
+    private SecurityConfigDiagnostics.DisabledComponent roleServiceInitFailure(String name, Exception error) {
+        return new SecurityConfigDiagnostics.DisabledComponent(
+                SecurityConfigDiagnostics.ComponentType.ROLE_SERVICE,
+                name,
+                sniffRootElement(role(), name),
+                null,
+                "Role service '"
+                        + name
+                        + "' could not be loaded: "
+                        + SecurityConfigDiagnostics.sanitize(rootCauseMessage(error))
+                        + ". Falling back to the default role service; users get its roles instead of the ones from '"
+                        + name
+                        + "' until you fix it.");
     }
 
     private boolean hasSecurityInterceptor(RequestFilterChain chain) {
@@ -1802,14 +1829,17 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
     }
 
     /**
-     * Loads an authentication provider config from a named configuration.
+     * Loads an authentication provider config from a named configuration, as it is stored.
      * <code>null</a> if not found
+     *
+     * <p>This is for the migrations, which save what they load: the environment placeholders of the configuration are
+     * left as they are, so that they are not replaced by their values in the data directory.
      *
      * @param name The name of the authentication provider service configuration.
      * @param migrationHelper Optional helper used for migration purposes
      */
     public SecurityFilterConfig loadFilterConfig(String name, MigrationHelper migrationHelper) throws IOException {
-        return filterHelper.loadConfig(name, migrationHelper, true);
+        return filterHelper.loadConfig(name, migrationHelper, false);
     }
 
     /**
@@ -2822,7 +2852,8 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
         // the alias should be used instead, this was bug fixed during GSIP 82
         if (!migratedFrom21) {
             for (String fName : listFilters()) {
-                SecurityFilterConfig fConfig = loadFilterConfig(fName, true);
+                // as stored: saving a copy with the environment placeholders resolved would replace them
+                SecurityFilterConfig fConfig = loadFilterConfig(fName, false);
                 if (fConfig != null) saveFilter(fConfig);
             }
         }
@@ -3393,8 +3424,10 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
             configClasses.addAll(prov.getFieldsForEncryption().keySet());
         }
 
+        // The configurations are loaded as they are stored and saved again: with the environment placeholders
+        // resolved, the values would take their place in the data directory.
         for (String name : listPasswordValidators()) {
-            PasswordPolicyConfig config = passwordValidatorHelper.loadConfig(name, true);
+            PasswordPolicyConfig config = passwordValidatorHelper.loadConfig(name, false);
             for (Class<?> classWithEncryption : configClasses) {
                 if (config.getClass().isAssignableFrom(classWithEncryption)) {
                     passwordValidatorHelper.saveConfig(config);
@@ -3403,7 +3436,7 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
             }
         }
         for (String name : listRoleServices()) {
-            SecurityNamedServiceConfig config = roleServiceHelper.loadConfig(name, true);
+            SecurityNamedServiceConfig config = roleServiceHelper.loadConfig(name, false);
             for (Class<?> classWithEncryption : configClasses) {
                 if (config.getClass().isAssignableFrom(classWithEncryption)) {
                     roleServiceHelper.saveConfig(config);
@@ -3412,7 +3445,7 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
             }
         }
         for (String name : listUserGroupServices()) {
-            SecurityNamedServiceConfig config = userGroupServiceHelper.loadConfig(name, true);
+            SecurityNamedServiceConfig config = userGroupServiceHelper.loadConfig(name, false);
             for (Class<?> classWithEncryption : configClasses) {
                 if (config.getClass().isAssignableFrom(classWithEncryption)) {
                     userGroupServiceHelper.saveConfig(config);
@@ -3422,7 +3455,7 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
         }
 
         for (String name : listAuthenticationProviders()) {
-            SecurityNamedServiceConfig config = authProviderHelper.loadConfig(name, true);
+            SecurityNamedServiceConfig config = authProviderHelper.loadConfig(name, false);
             for (Class<?> classWithEncryption : configClasses) {
                 if (config.getClass().isAssignableFrom(classWithEncryption)) {
                     authProviderHelper.saveConfig(config);
@@ -3432,7 +3465,7 @@ public class GeoServerSecurityManager implements ApplicationContextAware, Applic
         }
 
         for (String name : listFilters()) {
-            SecurityNamedServiceConfig config = filterHelper.loadConfig(name, true);
+            SecurityNamedServiceConfig config = filterHelper.loadConfig(name, false);
             for (Class<?> classWithEncryption : configClasses) {
                 if (config.getClass().isAssignableFrom(classWithEncryption)) {
                     filterHelper.saveConfig(config);
