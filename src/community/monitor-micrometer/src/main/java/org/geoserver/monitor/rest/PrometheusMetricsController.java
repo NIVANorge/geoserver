@@ -11,12 +11,16 @@ package org.geoserver.monitor.rest;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import org.geoserver.rest.RestBaseController;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class PrometheusMetricsController {
+
+    private static final MediaType TEXT_PLAIN_UTF8 = MediaType.parseMediaType("text/plain;charset=UTF-8");
+
     PrometheusMeterRegistry registry;
 
     public PrometheusMetricsController(PrometheusMeterRegistry registry) {
@@ -26,8 +30,9 @@ public class PrometheusMetricsController {
     @GetMapping
     @RequestMapping(
             value = RestBaseController.ROOT_PATH + "/monitor/requests/metrics",
-            produces = MediaType.TEXT_PLAIN_VALUE + ";charset=UTF-8")
-    protected String scrape() {
-        return registry.scrape();
+            produces = MediaType.TEXT_PLAIN_VALUE)
+    protected ResponseEntity<String> scrape() {
+        return ResponseEntity.ok().contentType(TEXT_PLAIN_UTF8).body(registry.scrape());
     }
 }
+
