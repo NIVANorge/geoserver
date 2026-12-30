@@ -88,7 +88,7 @@
     <!-- ================================ -->
     <!-- Project version management       -->
     <!-- ================================ -->
-    <revision>3.0.8-NIVA</revision>
+    <revision>3.0.9-NIVA</revision>
     <gt.version>35.8-NIVA</gt.version>
     <gwc.version>2.0.3-NIVA</gwc.version>
     <!-- -8<- [start:bom-versions] -->
