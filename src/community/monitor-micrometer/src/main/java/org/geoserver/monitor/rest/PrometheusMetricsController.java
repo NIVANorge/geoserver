@@ -26,7 +26,7 @@ public class PrometheusMetricsController {
     @GetMapping
     @RequestMapping(
             value = RestBaseController.ROOT_PATH + "/monitor/requests/metrics",
-            produces = MediaType.TEXT_PLAIN_VALUE)
+            produces = MediaType.TEXT_PLAIN_VALUE + ";charset=UTF-8")
     protected String scrape() {
         return registry.scrape();
     }
